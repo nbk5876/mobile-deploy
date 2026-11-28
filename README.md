@@ -59,6 +59,7 @@ Prescriptions pile up. There are several bottles, some from different doctors an
 - **Demo link.** Adding `?demo=1` to the address opens a copy filled with made-up sample data, kept separate from real data, so it can be shown to a friend safely.
 - **Link previews and Home Screen icon.** Pasting the link into a text message shows a title and picture, and it can be added to the iPhone Home Screen like an app.
 - **Drug information.** An Info tab gives a short plain-language summary of what each of your medications is generally used for, taken from MedlinePlus (U.S. National Library of Medicine), with a link to the full page. Tapping a drug name on Meds, or the small "i" beside it on Today, jumps straight to its entry, with a Back button. Each entry also has a note box, "why I take it", for your own reason in your own words. Notes are included in backup files. Bottles of the same drug share one entry. The summaries are general information, not medical advice, and a drug with no summary yet shows a placeholder.
+- **Pill photos and appearance.** Each bottle can have a close-up photo of the pill and a one-line description of what it looks like (for example, "light red oblong capsule, RDY 296"). The thumbnail shows beside the name on Today, Meds and Info, and tapping it enlarges it. Photos are shrunk to a small size and saved with the bottle, so they travel in backup files. Where Claude is available, a button reads the pill description printed on a CVS-style label for you.
 
 ### How your data is stored
 

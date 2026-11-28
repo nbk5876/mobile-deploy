@@ -112,6 +112,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .info p{margin:8px 0 0}
 .why{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--okbg);color:var(--ok)}
 .info textarea{width:100%;min-height:64px;margin:6px 0}
+.pill{width:48px;height:48px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex:none;background:#fff;display:block}
+.pill.big{width:88px;height:88px}
+.pill.ph{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);background:var(--surface)}
+.pillrow{display:flex;gap:12px;align-items:center;margin:6px 0 10px}
+.pillrow .btns{flex-wrap:wrap}
+.lookline{font-size:14px;color:var(--muted)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom);z-index:6}
 nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
@@ -150,6 +157,8 @@ textarea{min-height:80px;resize:vertical}
 <main class="wrap" id="view" aria-live="polite"></main>
 <div id="sheet-host"></div>
 <input type="file" id="photo-input" class="vh" accept="image/*" multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="pill-input" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
+<input type="file" id="look-input" class="vh" accept="image/*" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="backup-input" class="vh" accept=".json,.txt,application/json,text/plain" tabindex="-1" aria-hidden="true">
 <nav aria-label="Sections"><div class="in">
   <button data-tab="today" aria-label="Today">
@@ -199,6 +208,22 @@ function infoKey(name){
   return '';
 }
 function medKey(m){return infoKey(m.name)||String(m.name||'').toLowerCase().trim();}
+function pillThumb(m,big){return m.pic?'<img class="pill'+(big?' big':'')+'" src="'+esc(m.pic)+'" alt="Photo of '+esc(m.name)+'" data-act="pic" data-id="'+esc(m.id)+'">':'';}
+function lookLine(m){return m.look?'<div class="lookline">'+esc(m.look)+'</div>':'';}
+function shrinkPhoto(file,max,q){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      try{
+        var r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*r)),h=Math.max(1,Math.round(img.naturalHeight*r));
+        var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',q));
+      }catch(e){URL.revokeObjectURL(url);rej(e);}
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('bad image'));};
+    img.src=url;
+  });
+}
 function infoBtn(m){return '<span class="ibtn" data-act="info" data-key="'+esc(medKey(m))+'" role="button" aria-label="What is '+esc(m.name)+' for?">i</span>';}
 
 /* ---------- storage ---------- */
@@ -214,7 +239,8 @@ function normalize(s){
     return {id:m.id||uid(),name:m.name||'Unnamed',strength:m.strength||'',unit:m.unit||'tablet',
       perDose:+m.perDose>0?+m.perDose:1,times:Array.isArray(m.times)&&m.times.length?m.times:['08:00'],
       qty:+m.qty>=0?+m.qty:0,fillQty:+m.fillQty>0?+m.fillQty:(+m.qty||1),refills:+m.refills>=0?+m.refills:0,
-      pharmacy:m.pharmacy||'',prescriber:m.prescriber||'',directions:m.directions||'',notes:m.notes||'',active:m.active!==false,course:!!m.course,example:!!m.example};
+      pharmacy:m.pharmacy||'',prescriber:m.prescriber||'',directions:m.directions||'',notes:m.notes||'',active:m.active!==false,course:!!m.course,example:!!m.example,
+      pic:(typeof m.pic==='string'&&m.pic.indexOf('data:image/')===0&&m.pic.length<400000)?m.pic:'',look:typeof m.look==='string'?m.look.slice(0,300):''};
   });
   return s;
 }
@@ -321,7 +347,7 @@ function viewToday(){
     var sub=esc(d.m.perDose+' '+d.m.unit+(d.m.perDose===1?'':'s'))+(d.m.strength?' · '+esc(d.m.strength):'');
     h+='<div style="margin-bottom:8px"><button class="dose" data-act="dose" data-key="'+esc(d.key)+'" aria-pressed="'+isTaken+'">'+
        '<span class="tick" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'+
-       '<span class="grow"><span class="nm">'+esc(d.m.name)+'</span>'+infoBtn(d.m)+'<br><span class="muted small">'+sub+'</span></span>'+
+       pillThumb(d.m)+'<span class="grow"><span class="nm">'+esc(d.m.name)+'</span>'+infoBtn(d.m)+'<br><span class="muted small">'+sub+'</span>'+(d.m.look?'<br><span class="muted small">'+esc(d.m.look)+'</span>':'')+'</span>'+
        (isTaken?'<span class="chip good num">Taken '+fmtClock(e.t)+'</span>':(due?'<span class="chip due">Due</span>':''))+
        '</button></div>';
   });
@@ -355,8 +381,8 @@ function viewMeds(){
   state.meds.forEach(function(m){
     var s=supplyStatus(m),d=daysLeft(m),pct=Math.max(0,Math.min(100,Math.round(m.qty/m.fillQty*100)));
     var chip=s==='spare'?'<span class="chip ex">Spare</span>':s==='course'?(m.qty>0?'<span class="chip ex num">'+d+' '+plural(d,'day')+' of course left</span>':'<span class="chip good">Finished</span>'):s==='out'?'<span class="chip out">Out</span>':(s==='good'?'<span class="chip good num">'+d+' days left</span>':'<span class="chip low num">'+d+' '+plural(d,'day')+' left</span>');
-    h+='<div class="card med"><div class="top"><div class="grow"><div class="nm"><span class="lnk" data-act="info" data-key="'+esc(medKey(m))+'">'+esc(m.name)+'</span>'+(m.strength?' <span class="muted" style="font-weight:600">'+esc(m.strength)+'</span>':'')+'</div>'+
-       (m.directions?'<div class="small muted">'+esc(m.directions)+'</div>':'')+'</div>'+
+    h+='<div class="card med"><div class="top">'+pillThumb(m)+'<div class="grow"><div class="nm"><span class="lnk" data-act="info" data-key="'+esc(medKey(m))+'">'+esc(m.name)+'</span>'+(m.strength?' <span class="muted" style="font-weight:600">'+esc(m.strength)+'</span>':'')+'</div>'+
+       (m.directions?'<div class="small muted">'+esc(m.directions)+'</div>':'')+lookLine(m)+'</div>'+
        (m.example?'<span class="chip ex">Example</span>':'')+chip+'</div>'+
        '<div class="bar '+(s==='bad'||s==='out'?'bad':(s==='low'?'warn':''))+'"><i style="width:'+pct+'%"></i></div>'+
        '<div class="meta num"><span>'+m.qty+' '+esc(m.unit)+(m.qty===1?'':'s')+' on hand</span>'+
@@ -374,6 +400,12 @@ function viewMeds(){
 }
 
 function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
+function infoPics(key){
+  var ms=state.meds.filter(function(m){return medKey(m)===key;});
+  var th=ms.filter(function(m){return m.pic;}).map(function(m){return pillThumb(m);}).join('');
+  var seen={},lk=[];ms.forEach(function(m){if(m.look&&!seen[m.look]){seen[m.look]=1;lk.push(m.look);}});
+  return (th?'<div class="thumbs">'+th+'</div>':'')+lk.map(function(t){return '<div class="lookline">'+esc(t)+'</div>';}).join('');
+}
 function viewInfo(){
   var seen={},list=[];
   state.meds.forEach(function(m){var k=medKey(m);if(!seen[k]){seen[k]=1;list.push({key:k,title:INFO[k]?INFO[k].title:m.name,info:INFO[k]||null});}});
@@ -386,6 +418,7 @@ function viewInfo(){
   list.forEach(function(it){
     var why=(state.why&&state.why[it.key])||'';
     h+='<div class="card info'+(it.key===infoFocus?' hl':'')+'" data-info="'+esc(it.key)+'"><div class="nm">'+esc(it.title)+'</div>'+
+      infoPics(it.key)+
       (why?'<div class="why"><b>Why I take it:</b> '+esc(why)+'</div>':'')+
       (it.info?'<p>'+esc(it.info.use)+'</p><p class="small muted">Source: <a class="lnk" href="'+esc(it.info.url)+'" target="_blank" rel="noopener noreferrer">MedlinePlus</a></p>':'<p class="muted">No description saved for this medication yet.</p>')+
       '<label class="small muted" for="why-'+esc(it.key)+'">My own note: why I take it</label>'+
@@ -417,7 +450,7 @@ function viewBackup(){
 }
 
 /* ---------- sheet (add / edit) ---------- */
-function blank(){return {id:'',name:'',strength:'',unit:'tablet',perDose:1,times:['08:00'],qty:30,fillQty:30,refills:0,pharmacy:'',prescriber:'',directions:'',notes:'',active:true,course:false,example:false};}
+function blank(){return {id:'',name:'',strength:'',unit:'tablet',perDose:1,times:['08:00'],qty:30,fillQty:30,refills:0,pharmacy:'',prescriber:'',directions:'',notes:'',active:true,course:false,example:false,pic:'',look:''};}
 function openSheet(id){
   var m=id?state.meds.filter(function(x){return x.id===id;})[0]:null;
   editing=m?JSON.parse(JSON.stringify(m)):blank();
@@ -452,6 +485,13 @@ function renderSheet(){
    '<div class="field'+fl('pharmacy')+'"><label for="f-ph">Pharmacy</label><input id="f-ph" value="'+esc(e.pharmacy)+'" autocomplete="off"></div></div>'+
    '<div class="field'+fl('prescriber')+'"><label for="f-doc">Prescriber</label><input id="f-doc" value="'+esc(e.prescriber)+'" autocomplete="off"></div>'+
    '<div class="field'+fl('directions')+'"><label for="f-dir">Directions on label</label><textarea id="f-dir">'+esc(e.directions)+'</textarea></div>'+
+   '<div class="field"><label>Pill photo and what it looks like</label><div class="pillrow">'+
+     (e.pic?'<img class="pill big" src="'+esc(e.pic)+'" alt="Pill photo">':'<div class="pill big ph" aria-hidden="true">No photo</div>')+
+     '<div class="btns"><button class="btn" data-act="pick-pill">'+(e.pic?'Retake photo':'Take or choose photo')+'</button>'+(e.pic?'<button class="btn" data-act="clear-pill">Remove</button>':'')+'</div></div>'+
+     (e._picMsg?'<div class="err" style="margin-bottom:6px">'+esc(e._picMsg)+'</div>':'')+
+     '<input id="f-look" value="'+esc(e.look||'')+'" placeholder="Example: light red oblong capsule, RDY 296" maxlength="300" autocomplete="off" aria-label="What the pill looks like">'+
+     (photo.ready?'<div style="margin-top:8px"><button class="btn" data-act="pick-look"'+(e._lookBusy?' disabled':'')+'>'+(e._lookBusy?'Reading label...':'Fill from a label photo')+'</button></div>':'')+
+     (e._lookMsg?'<div class="small muted" style="margin-top:6px">'+esc(e._lookMsg)+'</div>':'')+'</div>'+
    '<div class="field"><label for="f-notes">Notes</label><textarea id="f-notes">'+esc(e.notes)+'</textarea></div>'+
    '<div class="btns" style="flex-wrap:wrap"><button class="btn primary" data-act="save-med" style="flex:1">Save</button>'+
    '<button class="btn" data-act="cancel" style="flex:1">Cancel</button></div>'+
@@ -463,7 +503,7 @@ function readForm(){
   editing.name=g('f-name').trim();editing.active=document.getElementById('f-active').checked;editing.course=document.getElementById('f-course').checked;editing.strength=g('f-strength').trim();editing.unit=g('f-unit');
   editing.perDose=parseFloat(g('f-per'));editing.qty=parseFloat(g('f-qty'));editing.fillQty=parseFloat(g('f-fill'));
   editing.refills=parseInt(g('f-ref'),10);editing.pharmacy=g('f-ph').trim();editing.prescriber=g('f-doc').trim();
-  editing.directions=g('f-dir').trim();editing.notes=g('f-notes').trim();
+  editing.directions=g('f-dir').trim();editing.notes=g('f-notes').trim();editing.look=g('f-look').trim().slice(0,300);
 }
 function saveMed(){
   readForm();
@@ -476,7 +516,7 @@ function saveMed(){
   else if(e.times.some(function(t){return !t;}))err='Every dose time needs a time. Remove blank ones.';
   if(err){var box=document.getElementById('form-err');box.textContent=err;box.hidden=false;box.scrollIntoView({block:'nearest'});return;}
   var uniq=[];e.times.forEach(function(t){if(uniq.indexOf(t)<0)uniq.push(t);});
-  e.times=uniq.sort();delete e._note;delete e._unclear;
+  e.times=uniq.sort();delete e._note;delete e._unclear;delete e._picMsg;delete e._lookMsg;delete e._lookBusy;
   if(e._new){e.id=uid();delete e._new;state.meds.push(e);}
   else{delete e._new;e.example=false;state.meds=state.meds.map(function(x){return x.id===e.id?e:x;});}
   save();closeSheet();render();
@@ -502,6 +542,10 @@ document.addEventListener('click',function(ev){
   if(a==='info'){if(tab!=='info')infoFrom=tab;infoFocus=t.dataset.key;infoSaved=null;tab='info';render();var hl=document.querySelector('.card.hl');if(hl&&hl.scrollIntoView)hl.scrollIntoView({block:'start'});else window.scrollTo(0,0);return;}
   if(a==='info-back'){tab=infoFrom==='meds'?'meds':'today';infoFocus=null;infoSaved=null;render();window.scrollTo(0,0);return;}
   if(a==='save-why'){var ta=t.closest('.card').querySelector('textarea');var k=t.dataset.key,v2=ta?ta.value.trim().slice(0,600):'';state.why=state.why||{};if(v2)state.why[k]=v2;else delete state.why[k];save();infoSaved=k;infoFocus=k;render();var hl2=document.querySelector('.card.hl');if(hl2&&hl2.scrollIntoView)hl2.scrollIntoView({block:'nearest'});return;}
+  if(a==='pic'){var pm=state.meds.filter(function(x){return x.id===t.dataset.id;})[0];if(pm)showPic(pm);return;}
+  if(a==='pick-pill'){readForm();editing._picMsg='';document.getElementById('pill-input').click();return;}
+  if(a==='clear-pill'){readForm();editing.pic='';renderSheet();return;}
+  if(a==='pick-look'){readForm();editing._lookMsg='';document.getElementById('look-input').click();return;}
   if(a==='dose')toggleDose(t.dataset.key);
   else if(a==='rm-examples')removeExamples();
   else if(a==='add')openSheet(null);
@@ -546,6 +590,14 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&!ed
 var UNITS=['tablet','capsule','mL','drop','patch','puff','unit'];
 var TIMES={1:['08:00'],2:['08:00','20:00'],3:['08:00','14:00','20:00'],4:['08:00','12:00','16:00','20:00']};
 var FIELDS=['name','strength','unit','perDose','times','qty','refills','pharmacy','prescriber','directions'];
+function showPic(m){
+  document.getElementById('sheet-host').innerHTML=
+    '<div class="overlay" data-act="overlay"><div class="panel" role="dialog" aria-modal="true" aria-label="Pill photo">'+
+    '<h2 class="t">'+esc(m.name)+(m.strength?' '+esc(m.strength):'')+'</h2>'+
+    '<img src="'+esc(m.pic)+'" alt="Photo of '+esc(m.name)+'" style="display:block;width:100%;max-width:340px;margin:0 auto 12px;border-radius:14px;border:1px solid var(--line)">'+
+    (m.look?'<p>'+esc(m.look)+'</p>':'')+
+    '<button class="btn primary block" data-act="cancel">Close</button></div></div>';
+}
 var photo={ready:false,max:3,sample:null,ctl:null};
 
 function labelPrompt(n){
@@ -553,6 +605,7 @@ function labelPrompt(n){
   'name (drug name as printed), strength (like "10 mg"), unit (one of tablet, capsule, mL, drop, patch, puff, unit), perDose (number of units per dose, from the directions), '+
   'timesPerDay (doses per day from the directions; for "every N hours" use 24 divided by N; null if as needed or unclear), qty (quantity dispensed, a number), '+
   'refills (refills remaining, a whole number), pharmacy (pharmacy name), prescriber (prescribing doctor name), directions (the directions text as printed), '+
+  'look (the printed description of the pill itself, such as color, shape and imprint codes, in a short phrase; null if the label has none), '+
   'unclear (array of the key names above that you could not read confidently).\n'+
   'Rules: copy only what is printed and never guess. Use null for anything you cannot see. Do not output the patient name, address, phone numbers, Rx number or any other personal identifier.\n'+
   'Shape example: {"name":"...","strength":"10 mg","unit":"tablet","perDose":1,"timesPerDay":2,"qty":60,"refills":3,"pharmacy":"...","prescriber":"...","directions":"...","unclear":[]}';
@@ -619,7 +672,7 @@ function openFromPhoto(d,extra){
   if(q!==null&&q>0){m.qty=q;m.fillQty=q;}else{m.qty=0;m.fillQty=1;un.push('qty');}
   var r=num(d.refills);
   if(r!==null&&r>=0)m.refills=Math.round(r);else un.push('refills');
-  m.pharmacy=str(d.pharmacy);m.prescriber=str(d.prescriber);m.directions=str(d.directions);
+  m.pharmacy=str(d.pharmacy);m.prescriber=str(d.prescriber);m.directions=str(d.directions);m.look=str(d.look).slice(0,300);
   if(!m.directions)un.push('directions');
   if(Array.isArray(d.unclear))d.unclear.forEach(function(k){if(FIELDS.indexOf(k)>=0&&un.indexOf(k)<0)un.push(k);});
   var msg='Read from your photos. Fields marked "check this" were unclear or are suggestions. Compare everything with your bottle before saving. Photos are not saved.';
@@ -645,6 +698,34 @@ async function initPhoto(){
     if(!editing)render();
   }catch(e){}
 }
+function lookPrompt(n){
+  return 'These '+n+' photos show one prescription bottle label. Find the printed description of the pill itself (color, shape, and imprint codes), for example "light red oblong capsule imprinted RDY on one side and 296 on the other". '+
+  'Reply with only a JSON object like {"look":"..."} holding a short plain description, or {"look":null} if the label has no such description. Never output a name, address, phone number or Rx number.';
+}
+async function readLook(files){
+  if(!editing||!photo.ready)return;
+  readForm();editing._lookBusy=true;editing._lookMsg='';renderSheet();
+  var msg='',val='';
+  try{
+    var d=await photo.sample.json(lookPrompt(Math.min(files.length,photo.max)),{images:files.slice(0,photo.max),modelTier:'default'});
+    val=d&&typeof d.look==='string'?d.look.trim():'';
+    if(!val)msg='That label has no pill description. Try the back label, or type it.';
+  }catch(e){msg='Could not read it. Try again, or type the description.';}
+  if(!editing)return;
+  delete editing._lookBusy;
+  if(val){editing.look=val.slice(0,300);msg='Filled in from the label. Compare it with your pill.';}
+  editing._lookMsg=msg;renderSheet();
+}
+document.getElementById('pill-input').addEventListener('change',function(ev){
+  var f=ev.target.files&&ev.target.files[0];ev.target.value='';
+  if(!f||!editing)return;
+  shrinkPhoto(f,300,0.65).then(function(u){if(editing){readForm();editing.pic=u;editing._picMsg='';renderSheet();}})
+    .catch(function(){if(editing){editing._picMsg='Could not use that photo. Try another one.';renderSheet();}});
+});
+document.getElementById('look-input').addEventListener('change',function(ev){
+  var files=Array.prototype.slice.call(ev.target.files||[]);ev.target.value='';
+  if(files.length)readLook(files);
+});
 document.getElementById('photo-input').addEventListener('change',function(ev){
   var files=Array.prototype.slice.call(ev.target.files||[]);
   ev.target.value='';
