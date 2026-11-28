@@ -1,46 +1,108 @@
 {
-  "meds": [
-    {
-      "id": "demo1", "name": "Paxlovid (nirmatrelvir + ritonavir)", "strength": "300 mg + 100 mg",
-      "unit": "tablet", "perDose": 3, "times": ["08:00", "20:00"],
-      "qty": 30, "fillQty": 30, "refills": 0,
-      "pharmacy": "Sample Pharmacy", "prescriber": "Dr. Sample",
-      "directions": "Take 2 nirmatrelvir tablets and 1 ritonavir tablet together, twice daily for 5 days",
-      "notes": "Made-up sample entry. Follow the label on your own prescription.",
-      "active": true, "course": true
-    },
-    {
-      "id": "demo2", "name": "Vitamin D3", "strength": "2000 IU",
-      "unit": "capsule", "perDose": 1, "times": ["08:00"],
-      "qty": 120, "fillQty": 120, "refills": 0,
-      "pharmacy": "Sample Pharmacy", "prescriber": "",
-      "directions": "Take 1 capsule daily with breakfast",
-      "notes": "", "active": true
-    },
-    {
-      "id": "demo3", "name": "Sample Tablet", "strength": "10 mg",
-      "unit": "tablet", "perDose": 1, "times": ["08:00", "20:00"],
-      "qty": 5, "fillQty": 60, "refills": 2,
-      "pharmacy": "Sample Pharmacy", "prescriber": "Dr. Sample",
-      "directions": "Take 1 tablet by mouth twice daily",
-      "notes": "Running low on purpose, to show the supply warning.", "active": true
-    },
-    {
-      "id": "demo4", "name": "Sample Capsule", "strength": "250 mg",
-      "unit": "capsule", "perDose": 2, "times": ["12:00"],
-      "qty": 24, "fillQty": 90, "refills": 3,
-      "pharmacy": "Sample Pharmacy", "prescriber": "Dr. Sample",
-      "directions": "Take 2 capsules daily with lunch",
-      "notes": "This bottle is in use.", "active": true
-    },
-    {
-      "id": "demo5", "name": "Sample Capsule", "strength": "250 mg",
-      "unit": "capsule", "perDose": 2, "times": ["12:00"],
-      "qty": 90, "fillQty": 90, "refills": 3,
-      "pharmacy": "Sample Pharmacy 2", "prescriber": "Dr. Sample 2",
-      "directions": "Take 2 capsules daily with lunch",
-      "notes": "A second bottle of the same medication, kept as a spare.", "active": false
-    }
-  ],
-  "log": {}
+ "meds": [
+  {
+   "id": "demo1",
+   "name": "Paxlovid (nirmatrelvir + ritonavir)",
+   "strength": "300 mg + 100 mg",
+   "unit": "tablet",
+   "perDose": 3,
+   "times": [
+    "08:00",
+    "20:00"
+   ],
+   "qty": 30,
+   "fillQty": 30,
+   "refills": 0,
+   "pharmacy": "Sample Pharmacy",
+   "prescriber": "Dr. Sample",
+   "directions": "Take 2 nirmatrelvir tablets and 1 ritonavir tablet together, twice daily for 5 days",
+   "notes": "Made-up sample entry. Follow the label on your own prescription.",
+   "active": true,
+   "course": true,
+   "pic": "data:image/jpeg;base64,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",
+   "look": "Illustration only: a pink oval tablet and a white oval tablet"
+  },
+  {
+   "id": "demo2",
+   "name": "Vitamin D3",
+   "strength": "2000 IU",
+   "unit": "capsule",
+   "perDose": 1,
+   "times": [
+    "08:00"
+   ],
+   "qty": 120,
+   "fillQty": 120,
+   "refills": 0,
+   "pharmacy": "Sample Pharmacy",
+   "prescriber": "",
+   "directions": "Take 1 capsule daily with breakfast",
+   "notes": "",
+   "active": true,
+   "pic": "data:image/jpeg;base64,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",
+   "look": "Illustration only: a small round yellow softgel-style tablet"
+  },
+  {
+   "id": "demo3",
+   "name": "Sample Tablet",
+   "strength": "10 mg",
+   "unit": "tablet",
+   "perDose": 1,
+   "times": [
+    "08:00",
+    "20:00"
+   ],
+   "qty": 5,
+   "fillQty": 60,
+   "refills": 2,
+   "pharmacy": "Sample Pharmacy",
+   "prescriber": "Dr. Sample",
+   "directions": "Take 1 tablet by mouth twice daily",
+   "notes": "Running low on purpose, to show the supply warning.",
+   "active": true,
+   "pic": "data:image/jpeg;base64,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",
+   "look": "Illustration only: a white round tablet with a score line"
+  },
+  {
+   "id": "demo4",
+   "name": "Sample Capsule",
+   "strength": "250 mg",
+   "unit": "capsule",
+   "perDose": 2,
+   "times": [
+    "12:00"
+   ],
+   "qty": 24,
+   "fillQty": 90,
+   "refills": 3,
+   "pharmacy": "Sample Pharmacy",
+   "prescriber": "Dr. Sample",
+   "directions": "Take 2 capsules daily with lunch",
+   "notes": "This bottle is in use.",
+   "active": true,
+   "pic": "data:image/jpeg;base64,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",
+   "look": "Illustration only: a blue and white capsule"
+  },
+  {
+   "id": "demo5",
+   "name": "Sample Capsule",
+   "strength": "250 mg",
+   "unit": "capsule",
+   "perDose": 2,
+   "times": [
+    "12:00"
+   ],
+   "qty": 90,
+   "fillQty": 90,
+   "refills": 3,
+   "pharmacy": "Sample Pharmacy 2",
+   "prescriber": "Dr. Sample 2",
+   "directions": "Take 2 capsules daily with lunch",
+   "notes": "A second bottle of the same medication, kept as a spare.",
+   "active": false,
+   "pic": "data:image/jpeg;base64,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",
+   "look": "Illustration only: a blue and white capsule"
+  }
+ ],
+ "log": {}
 }
