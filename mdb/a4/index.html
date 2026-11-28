@@ -152,7 +152,7 @@ textarea{min-height:80px;resize:vertical}
 </head>
 <body>
 <header class="wrap">
-  <div class="brand"><h1>Rx<span>Keep</span></h1><div class="date num" id="today-label"></div></div>
+  <div class="brand"><div><h1>Rx<span>Keep</span></h1><div class="date num" id="ver" style="font-size:12px"></div></div><div class="date num" id="today-label"></div></div>
 </header>
 <main class="wrap" id="view" aria-live="polite"></main>
 <div id="sheet-host"></div>
@@ -174,6 +174,7 @@ textarea{min-height:80px;resize:vertical}
 <script>
 (function(){
 'use strict';
+var VERSION='1.5',VDATE='Nov 28, 2026';
 var DEMO=/[?&]demo=1(?:&|$)/.test(location.search);
 var KEY=DEMO?'rxkeep.demo.v1':'rxkeep.v1';
 var demoFailed=false;
@@ -444,6 +445,7 @@ function viewBackup(){
     '<textarea id="import" class="mono" rows="4" placeholder="Paste here" aria-label="Paste data to restore"></textarea>'+
     '<button class="btn block" data-act="import">Restore from pasted text</button></div></details>'+
     (DEMO?'<h2>Sample data</h2><div class="card stack"><button class="btn block" data-act="demo-reset">Reset the sample data</button></div>':'')+
+    '<h2>Version</h2><div class="card stack"><div class="small">You are using version '+VERSION+' ('+VDATE+'). If a newer version was published and does not show, tap below. If it still does not, swipe the app away in the app switcher and reopen it.</div><button class="btn block" data-act="reload">Reload the app</button></div>'+
     '<h2>Reset</h2><div class="card stack">'+
     '<button class="btn danger block" data-act="clear">'+(confirmKey==='clear'?'Tap again to erase everything':'Erase all data')+'</button></div>'+
     '<p class="foot">RxKeep records what your prescription label says. It does not give medical advice. Ask your pharmacist or prescriber about doses and interactions.</p>';
@@ -524,6 +526,7 @@ function saveMed(){
 
 /* ---------- render ---------- */
 function render(){
+  document.getElementById('ver').textContent='Version '+VERSION+' \u00b7 '+VDATE;
   document.getElementById('today-label').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
   var v=document.getElementById('view');
   v.innerHTML=booting?'<div class="empty">Loading your medications...</div>':(demoBanner()+(tab==='today'?viewToday():(tab==='meds'?viewMeds():(tab==='info'?viewInfo():viewBackup()))));
@@ -546,6 +549,7 @@ document.addEventListener('click',function(ev){
   if(a==='pick-pill'){readForm();editing._picMsg='';document.getElementById('pill-input').click();return;}
   if(a==='clear-pill'){readForm();editing.pic='';renderSheet();return;}
   if(a==='pick-look'){readForm();editing._lookMsg='';document.getElementById('look-input').click();return;}
+  if(a==='reload'){location.reload();return;}
   if(a==='dose')toggleDose(t.dataset.key);
   else if(a==='rm-examples')removeExamples();
   else if(a==='add')openSheet(null);

@@ -63,7 +63,7 @@ Prescriptions pile up. There are several bottles, some from different doctors an
 
 ### How your data is stored
 
-Data stays on your device, in the browser. The drug summaries are built into the app itself, so they work offline and nothing is looked up when you use it. Nothing is sent to Core3. Safari, Chrome, the Home Screen copy and the Claude preview each keep their own separate copy, so use the backup file to move data between them. These apps give general information only and are not medical advice.
+The version number shows under the app name, and the Backup tab has a Reload button, so you can tell which copy you are running. Data stays on your device, in the browser. The drug summaries are built into the app itself, so they work offline and nothing is looked up when you use it. Nothing is sent to Core3. Safari, Chrome, the Home Screen copy and the Claude preview each keep their own separate copy, so use the backup file to move data between them. These apps give general information only and are not medical advice.
 
 ## Deploy
 
