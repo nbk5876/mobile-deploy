@@ -152,7 +152,7 @@ textarea{min-height:80px;resize:vertical}
 </head>
 <body>
 <header class="wrap">
-  <div class="brand"><div><h1>Rx<span>Keep</span></h1><div class="date num" id="ver" style="font-size:12px"></div></div><div class="date num" id="today-label"></div></div>
+  <div class="brand"><div><h1>Rx<span>Keep</span></h1><div class="date num" id="ver" style="font-size:12px"></div></div><div style="text-align:right"><div class="date num" id="today-label"></div><div class="date" id="credit" style="font-size:12px">Developed by Tony B.</div></div></div>
 </header>
 <main class="wrap" id="view" aria-live="polite"></main>
 <div id="sheet-host"></div>
@@ -174,7 +174,7 @@ textarea{min-height:80px;resize:vertical}
 <script>
 (function(){
 'use strict';
-var VERSION='1.5',VDATE='Nov 28, 2026';
+var VERSION='1.6',VDATE='Nov 28, 2026';
 var DEMO=/[?&]demo=1(?:&|$)/.test(location.search);
 var KEY=DEMO?'rxkeep.demo.v1':'rxkeep.v1';
 var demoFailed=false;
