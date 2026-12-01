@@ -22,11 +22,12 @@
     --font-body: "Assistant", -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
-  body {
+  html, body { min-height: 100%; }
+  body { background: var(--night-deep); color: var(--ink); font-family: var(--font-body); }
+  .screen {
+    min-height: 100vh;
+    min-height: 100svh;
     background: radial-gradient(120% 80% at 50% 100%, #1b2f66 0%, var(--night) 45%, var(--night-deep) 100%) var(--night-deep);
-    color: var(--ink);
-    font-family: var(--font-body);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -98,6 +99,19 @@
   .stem { width: 14%; height: 28px; margin: 0 auto; background: var(--gold); }
   .foot { width: 46%; height: 10px; margin: 0 auto; background: var(--gold); border-radius: 8px 8px 0 0; }
 
+  .upcoming { border-top: 3px solid var(--gold); padding: 28px 20px 40px; }
+  .upcoming-inner { max-width: 340px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .upcoming h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.375rem; }
+  .upcoming ul { list-style: none; padding: 0; display: flex; flex-direction: column; }
+  .upcoming li {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid rgba(159, 176, 216, 0.25);
+    font-size: 1.0625rem; font-variant-numeric: tabular-nums;
+  }
+  .upcoming li span:last-child { color: var(--muted); }
+  .source { color: var(--muted); font-size: 0.875rem; }
+  .source code { font-family: ui-monospace, Menlo, monospace; color: var(--gold); }
+
   @media (prefers-reduced-motion: reduce) {
     .count, .candle.lit .flame { animation: none; }
     .flame, .stick { transition: none; }
@@ -105,6 +119,7 @@
 </style>
 </head>
 <body>
+<div class="screen">
   <header>
     <div class="hebrew" lang="he">חנוכה</div>
     <div class="eyebrow">Hanukkah countdown</div>
@@ -125,15 +140,22 @@
       <div class="foot"></div>
     </div>
   </footer>
+</div>
+
+<section class="upcoming" id="upcoming" hidden>
+  <div class="upcoming-inner">
+    <h2>First candle in coming years</h2>
+    <ul id="years"></ul>
+    <p class="source">Dates loaded from <code>dates.json</code></p>
+  </div>
+</section>
 
 <script>
 (function () {
   var DAY = 86400000;
 
-  // 25 Kislev (first full day) for each year. Used only if the browser has no Hebrew calendar.
-  var FALLBACK = ["2026-12-05", "2027-12-25", "2028-12-13", "2029-12-02", "2030-12-21",
-                  "2031-12-10", "2032-11-28", "2033-12-17", "2034-12-07", "2035-12-26"];
-
+  // The dates come from dates.json. If that file cannot be loaded, the page
+  // falls back to the browser's built-in Hebrew calendar.
   function hebrewParts(t) {
     var parts = new Intl.DateTimeFormat("en-u-ca-hebrew",
       { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).formatToParts(new Date(t));
@@ -152,13 +174,13 @@
           return { first: t, year: p.year || null };
         }
       }
-    } catch (e) { /* fall through to the table */ }
-    for (var i = 0; i < FALLBACK.length; i++) {
-      var d = FALLBACK[i].split("-");
-      var k = Date.UTC(+d[0], d[1] - 1, +d[2], 12);
-      if (k + 7 * DAY >= today) return { first: k, year: null };
-    }
+    } catch (e) { /* no Hebrew calendar in this browser */ }
     return null;
+  }
+
+  function parseDay(s) {
+    var d = s.split("-");
+    return Date.UTC(+d[0], d[1] - 1, +d[2], 12);
   }
 
   function longDate(t) {
@@ -188,16 +210,16 @@
 
   var now = new Date();
   var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  var h = findHanukkah(today);
   var countEl = document.getElementById("count");
   var labelEl = document.getElementById("label");
   var detailEl = document.getElementById("detail");
   var litNow = 0;
 
-  if (!h) {
+  function render(h) {
+   if (!h) {
     countEl.textContent = "?";
     labelEl.textContent = "Could not work out the date";
-  } else {
+   } else {
     var eve = h.first - DAY;                     // first candle is lit this evening
     var days = Math.round((eve - today) / DAY);
     var hebrew = h.year ? " 25 Kislev " + h.year + "." : "";
@@ -222,8 +244,34 @@
       labelEl.textContent = "Last day of Hanukkah";
       detailEl.textContent = "The holiday ends at nightfall today.";
     }
+   }
+   light(litNow);
   }
-  light(litNow);
+
+  // Load dates.json, show the countdown from it, and list the years after this one.
+  fetch("dates.json")
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      var years = data.years, idx = -1;
+      for (var i = 0; i < years.length; i++) {
+        if (parseDay(years[i].firstCandle) + 8 * DAY >= today) { idx = i; break; }
+      }
+      if (idx < 0) throw new Error("no upcoming year in dates.json");
+      render({ first: parseDay(years[idx].firstCandle) + DAY, year: years[idx].hebrewYear });
+
+      var list = document.getElementById("years");
+      years.slice(idx + 1, idx + 5).forEach(function (y) {
+        var li = document.createElement("li");
+        var a = document.createElement("span"), b = document.createElement("span");
+        a.textContent = new Date(parseDay(y.firstCandle)).toLocaleDateString("en-US",
+          { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" });
+        b.textContent = y.hebrewYear;
+        li.appendChild(a); li.appendChild(b);
+        list.appendChild(li);
+      });
+      if (list.children.length) document.getElementById("upcoming").hidden = false;
+    })
+    .catch(function () { render(findHanukkah(today)); });
 
   // Demo button: light the candles one by one, then tap again to go back to today.
   var btn = document.getElementById("preview");
