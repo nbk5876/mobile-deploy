@@ -275,23 +275,71 @@
 
   // Demo button: light the candles one by one, then tap again to go back to today.
   var btn = document.getElementById("preview");
-  var timer = null, showing = false;
+  // While they light, it plays the opening two phrases of Ma'oz Tzur, the hymn
+  // traditionally sung after the candles are lit. [frequency in Hz, beats]
+  var BEAT = 0.46; // seconds
+  var F4 = 349.23, C4 = 261.63, G4 = 392.00, A4 = 440.00, Bb4 = 466.16, C5 = 523.25, D5 = 587.33;
+  var MELODY = [
+    [F4, 1], [C4, 1], [F4, 1], [Bb4, 1],   [A4, 1], [G4, 1], [F4, 2],
+    [C5, 1], [D5, 1], [G4, 1], [Bb4, 1],   [A4, 1], [G4, 1], [F4, 2]
+  ];
+  var audio = null;
+
+  function tone(out, freq, start, dur) {
+    var end = start + dur * 1.5 + 0.3;      // let each note ring a little
+    var env = audio.createGain();
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(0.8, start + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    env.connect(out);
+    [[freq, "triangle", 1], [freq * 2, "sine", 0.25]].forEach(function (v) {
+      var osc = audio.createOscillator(), g = audio.createGain();
+      osc.type = v[1];
+      osc.frequency.value = v[0];
+      g.gain.value = v[2];
+      osc.connect(g); g.connect(env);
+      osc.start(start); osc.stop(end);
+    });
+  }
+
+  function stopMelody() {
+    if (audio) { try { audio.close(); } catch (e) {} audio = null; }
+  }
+
+  function playMelody() {
+    stopMelody();
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audio = new AC();
+      if (audio.resume) audio.resume();
+      var master = audio.createGain();
+      master.gain.value = 0.4;
+      master.connect(audio.destination);
+      var t = audio.currentTime + 0.05;
+      MELODY.forEach(function (n) { tone(master, n[0], t, n[1] * BEAT); t += n[1] * BEAT; });
+    } catch (e) { stopMelody(); } // no sound available: the candles still light
+  }
+
+  var timers = [], showing = false;
   btn.addEventListener("click", function () {
-    clearInterval(timer);
+    timers.forEach(clearTimeout);
+    timers = [];
     if (showing) {
       showing = false;
+      stopMelody();
       light(litNow);
       btn.textContent = "Light all eight nights";
       return;
     }
     showing = true;
     btn.textContent = "Back to today";
-    var n = 0;
     light(0);
-    timer = setInterval(function () {
-      light(++n);
-      if (n >= 8) clearInterval(timer);
-    }, 350);
+    playMelody();
+    // One candle every two beats, so the eighth lights on the final note.
+    for (var n = 1; n <= 8; n++) {
+      timers.push(setTimeout(light, (n - 1) * 2 * BEAT * 1000 + 50, n));
+    }
   });
 })();
 </script>
