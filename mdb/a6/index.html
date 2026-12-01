@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Days Until Hanukkah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&family=Frank+Ruhl+Libre:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  /* Layout idea: one night-sky screen. Big count on top, menorah standing on the bottom edge. */
+  :root {
+    color-scheme: dark;
+    --night: #0d1a3a;
+    --night-deep: #070f24;
+    --ink: #eef2ff;
+    --muted: #9fb0d8;
+    --gold: #f4c95d;
+    --flame: #ffb347;
+    --wax: #dfe7fb;
+    --font-display: "Frank Ruhl Libre", Georgia, "Times New Roman", serif;
+    --font-body: "Assistant", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(120% 80% at 50% 100%, #1b2f66 0%, var(--night) 45%, var(--night-deep) 100%) var(--night-deep);
+    color: var(--ink);
+    font-family: var(--font-body);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 32px 20px 0;
+    text-align: center;
+    overflow-x: hidden;
+  }
+  header { display: flex; flex-direction: column; gap: 4px; }
+  .hebrew { font-family: var(--font-display); font-size: 1.75rem; color: var(--gold); direction: rtl; }
+  .eyebrow { font-size: 0.875rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+
+  main { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .count {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(7rem, 42vw, 13rem);
+    line-height: 0.9;
+    color: var(--gold);
+    text-shadow: 0 0 48px rgba(244, 201, 93, 0.35);
+    font-variant-numeric: tabular-nums;
+    animation: pop 0.7s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  .count.word { font-size: clamp(3.5rem, 19vw, 7rem); line-height: 1; }
+  .label { font-family: var(--font-display); font-weight: 500; font-size: 1.75rem; text-wrap: balance; }
+  .detail { color: var(--muted); font-size: 1.0625rem; line-height: 1.5; max-width: 30ch; text-wrap: balance; margin-top: 8px; }
+  @keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+  footer { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; }
+  button {
+    font: 600 1rem var(--font-body);
+    color: var(--gold);
+    background: rgba(244, 201, 93, 0.08);
+    border: 1.5px solid var(--gold);
+    border-radius: 999px;
+    padding: 12px 22px;
+    min-height: 48px;
+    cursor: pointer;
+  }
+  button:active { background: rgba(244, 201, 93, 0.22); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .menorah { width: min(340px, 100%); }
+  .candles { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 6px; }
+  .candle { display: flex; flex-direction: column; align-items: center; width: 9%; }
+  .flame {
+    width: 70%;
+    aspect-ratio: 3 / 5;
+    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+    background: radial-gradient(circle at 50% 75%, #fff6d6 0%, var(--gold) 40%, var(--flame) 80%);
+    box-shadow: 0 0 18px 6px rgba(255, 179, 71, 0.55);
+    margin-bottom: 3px;
+    opacity: 0;
+    transform: scale(0.2);
+    transform-origin: 50% 100%;
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .candle.lit .flame { opacity: 1; transform: scale(1); animation: flicker 1.6s ease-in-out infinite alternate; }
+  @keyframes flicker {
+    0% { transform: scale(1) rotate(-2deg); }
+    50% { transform: scale(1.08, 0.94) rotate(2deg); }
+    100% { transform: scale(0.96, 1.06) rotate(-1deg); }
+  }
+  .stick { width: 55%; height: 44px; background: var(--wax); border-radius: 3px 3px 0 0; opacity: 0.45; transition: opacity 0.3s; }
+  .candle.lit .stick { opacity: 1; }
+  .candle.shamash .stick { height: 68px; background: var(--gold); }
+  .base { height: 10px; background: var(--gold); border-radius: 6px 6px 0 0; }
+  .stem { width: 14%; height: 28px; margin: 0 auto; background: var(--gold); }
+  .foot { width: 46%; height: 10px; margin: 0 auto; background: var(--gold); border-radius: 8px 8px 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .count, .candle.lit .flame { animation: none; }
+    .flame, .stick { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="hebrew" lang="he">חנוכה</div>
+    <div class="eyebrow">Hanukkah countdown</div>
+  </header>
+
+  <main aria-live="polite">
+    <div class="count" id="count">–</div>
+    <div class="label" id="label"></div>
+    <p class="detail" id="detail"></p>
+  </main>
+
+  <footer>
+    <button type="button" id="preview">Light all eight nights</button>
+    <div class="menorah" aria-hidden="true">
+      <div class="candles" id="candles"></div>
+      <div class="base"></div>
+      <div class="stem"></div>
+      <div class="foot"></div>
+    </div>
+  </footer>
+
+<script>
+(function () {
+  var DAY = 86400000;
+
+  // 25 Kislev (first full day) for each year. Used only if the browser has no Hebrew calendar.
+  var FALLBACK = ["2026-12-05", "2027-12-25", "2028-12-13", "2029-12-02", "2030-12-21",
+                  "2031-12-10", "2032-11-28", "2033-12-17", "2034-12-07", "2035-12-26"];
+
+  function hebrewParts(t) {
+    var parts = new Intl.DateTimeFormat("en-u-ca-hebrew",
+      { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }).formatToParts(new Date(t));
+    var out = {};
+    parts.forEach(function (p) { out[p.type] = p.value; });
+    return out;
+  }
+
+  // Returns { first: UTC-noon time of 25 Kislev, year: Hebrew year or null }
+  // for the Hanukkah that has not finished yet.
+  function findHanukkah(today) {
+    try {
+      for (var t = today - 9 * DAY; t < today + 420 * DAY; t += DAY) {
+        var p = hebrewParts(t);
+        if (/^Kislev/i.test(p.month) && parseInt(p.day, 10) === 25 && t + 7 * DAY >= today) {
+          return { first: t, year: p.year || null };
+        }
+      }
+    } catch (e) { /* fall through to the table */ }
+    for (var i = 0; i < FALLBACK.length; i++) {
+      var d = FALLBACK[i].split("-");
+      var k = Date.UTC(+d[0], d[1] - 1, +d[2], 12);
+      if (k + 7 * DAY >= today) return { first: k, year: null };
+    }
+    return null;
+  }
+
+  function longDate(t) {
+    return new Date(t).toLocaleDateString("en-US",
+      { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  }
+
+  var ORDINAL = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+
+  // Build the menorah: 4 candles, the shamash, 4 candles.
+  var holder = document.getElementById("candles");
+  var candles = [];
+  for (var i = 0; i < 9; i++) {
+    var c = document.createElement("div");
+    c.className = "candle" + (i === 4 ? " shamash" : "");
+    c.innerHTML = '<div class="flame"></div><div class="stick"></div>';
+    holder.appendChild(c);
+    if (i !== 4) candles.push(c);
+  }
+  var shamash = holder.children[4];
+  candles.reverse(); // candles are placed from the right
+
+  function light(n) {
+    shamash.classList.toggle("lit", n > 0);
+    candles.forEach(function (c, i) { c.classList.toggle("lit", i < n); });
+  }
+
+  var now = new Date();
+  var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  var h = findHanukkah(today);
+  var countEl = document.getElementById("count");
+  var labelEl = document.getElementById("label");
+  var detailEl = document.getElementById("detail");
+  var litNow = 0;
+
+  if (!h) {
+    countEl.textContent = "?";
+    labelEl.textContent = "Could not work out the date";
+  } else {
+    var eve = h.first - DAY;                     // first candle is lit this evening
+    var days = Math.round((eve - today) / DAY);
+    var hebrew = h.year ? " 25 Kislev " + h.year + "." : "";
+    if (days > 0) {
+      countEl.textContent = days;
+      labelEl.textContent = (days === 1 ? "day" : "days") + " until Hanukkah";
+      detailEl.textContent = "First candle at sundown on " + longDate(eve) + "." + hebrew;
+    } else if (days === 0) {
+      countEl.textContent = "Tonight";
+      countEl.classList.add("word");
+      labelEl.textContent = "Hanukkah begins at sundown";
+      detailEl.textContent = "Light the first candle this evening." + hebrew;
+      litNow = 1;
+    } else if (days >= -7) {
+      litNow = 1 - days;
+      countEl.textContent = litNow;
+      labelEl.textContent = "Tonight is the " + ORDINAL[litNow] + " night";
+      detailEl.textContent = "Happy Hanukkah! Light " + litNow + " candles at sundown.";
+    } else {
+      litNow = 8;
+      countEl.textContent = "8";
+      labelEl.textContent = "Last day of Hanukkah";
+      detailEl.textContent = "The holiday ends at nightfall today.";
+    }
+  }
+  light(litNow);
+
+  // Demo button: light the candles one by one, then tap again to go back to today.
+  var btn = document.getElementById("preview");
+  var timer = null, showing = false;
+  btn.addEventListener("click", function () {
+    clearInterval(timer);
+    if (showing) {
+      showing = false;
+      light(litNow);
+      btn.textContent = "Light all eight nights";
+      return;
+    }
+    showing = true;
+    btn.textContent = "Back to today";
+    var n = 0;
+    light(0);
+    timer = setInterval(function () {
+      light(++n);
+      if (n >= 8) clearInterval(timer);
+    }, 350);
+  });
+})();
+</script>
+</body>
+</html>
