@@ -73,6 +73,11 @@
   .bubble ul, .bubble ol { margin: 0 0 .7em; padding-left: 1.25em; }
   .bubble li { margin: .25em 0; }
 
+  .msg { scroll-margin-top: 16px; }
+  .num { color: var(--muted); text-decoration: none; margin-left: 4px; opacity: .7; }
+  .num:hover, .num:focus { opacity: 1; text-decoration: underline; }
+  .msg:target .bubble { outline: 3px solid var(--accent); outline-offset: 2px; }
+
   .user { align-self: flex-end; align-items: flex-end; }
   .user .who { text-align: right; }
   .user .bubble {
@@ -118,16 +123,16 @@
 
 <main>
 
-  <div class="msg user">
-    <div class="who">Tony</div>
+  <div class="msg user" id="m01">
+    <div class="who">Tony <a class="num" href="#m01" aria-label="Link to message 1">#01</a></div>
     <div class="bubble">
       <p>I have a friend named Carol, who is also using Claude on an iPhone to build mobile applications. Carol has built an application that she uses to help her manage nail polishes. The app lets her take pictures of her various nail polish bottles and then put them into the appropriate location in her nail polish storage file box which is a physical location.</p>
       <p>I was telling Carol that I am experimenting with the same technique. And I told her about the applications that you have helped me build. And that you store the applications in a GitHub repository and then also move the applications to core three.</p>
     </div>
   </div>
 
-  <div class="msg claude">
-    <div class="who">Claude</div>
+  <div class="msg claude" id="m02">
+    <div class="who">Claude <a class="num" href="#m02" aria-label="Link to message 2">#02</a></div>
     <div class="bubble">
       <p>That's a nice use case: photograph a bottle, then log which slot in the box it belongs to. It's a good fit for a phone-first app.</p>
       <p>The workflow you described to Carol is accurate:</p>
@@ -142,16 +147,16 @@
     </div>
   </div>
 
-  <div class="msg user">
-    <div class="who">Tony</div>
+  <div class="msg user" id="m03">
+    <div class="who">Tony <a class="num" href="#m03" aria-label="Link to message 3">#03</a></div>
     <div class="bubble">
       <p>I believe that a appropriate next step for Carol would be to have her Claude begin to use GitHub. Once that is happening, I could then download the code from the GitHub repository onto my PC.</p>
       <p>Carol wants to be able to run the nail polish app as a standalone Web app. But she doesn't know if her her application talks to Claude while it's running in order to execute some of his logic. I said the best way to find out is to just move her code to core three and see if it breaks. Then we'll have our answer. What do you think of that approach?</p>
     </div>
   </div>
 
-  <div class="msg claude">
-    <div class="who">Claude</div>
+  <div class="msg claude" id="m04">
+    <div class="who">Claude <a class="num" href="#m04" aria-label="Link to message 4">#04</a></div>
     <div class="bubble">
       <p>Your approach works, and it's a cheap test. Two refinements would make it faster and its result clearer.</p>
       <p><strong>Check the code first (about a minute).</strong> Her Claude can search the app for anything that only works inside Claude: calls to the Claude API or a <code>window.claude</code>-style helper, <code>fetch</code> calls to anything that isn't her own files, and artifact storage. Anything it finds will break on Core3, and it will tell you exactly where.</p>
@@ -162,15 +167,15 @@
     </div>
   </div>
 
-  <div class="msg user">
-    <div class="who">Tony</div>
+  <div class="msg user" id="m05">
+    <div class="who">Tony <a class="num" href="#m05" aria-label="Link to message 5">#05</a></div>
     <div class="bubble">
       <p>She said her app uses Jason to store information about each nail polish</p>
     </div>
   </div>
 
-  <div class="msg claude">
-    <div class="who">Claude</div>
+  <div class="msg claude" id="m06">
+    <div class="who">Claude <a class="num" href="#m06" aria-label="Link to message 6">#06</a></div>
     <div class="bubble">
       <p>Good news, mostly. JSON is just a data format, so it runs anywhere. What matters is where the JSON is saved when she adds or edits a polish.</p>
       <ul>
@@ -184,15 +189,15 @@
     </div>
   </div>
 
-  <div class="msg user">
-    <div class="who">Tony</div>
+  <div class="msg user" id="m07">
+    <div class="who">Tony <a class="num" href="#m07" aria-label="Link to message 7">#07</a></div>
     <div class="bubble">
       <p>OK, can you give me the text of these questions that Carol should ask her Claude? I can pass those along to her. Also, I want to take the first step of getting her code stored in GitHub so that I can take a look at it from here. Can you also give me the prompt or prompts that Carol should give her Claude code to create her own GitHub repository as a private, and then invite me to have Read only access to it.</p>
     </div>
   </div>
 
-  <div class="msg claude">
-    <div class="who">Claude</div>
+  <div class="msg claude" id="m08">
+    <div class="who">Claude <a class="num" href="#m08" aria-label="Link to message 8">#08</a></div>
     <div class="bubble">
       <p>One thing to know first: on a personal GitHub account, a private repo can't give someone read-only access. Anyone she invites as a collaborator gets write access. Read-only only exists for organization repos. You have three workable options:</p>
       <ol>
@@ -229,15 +234,15 @@
     </div>
   </div>
 
-  <div class="msg user">
-    <div class="who">Tony</div>
+  <div class="msg user" id="m09">
+    <div class="who">Tony <a class="num" href="#m09" aria-label="Link to message 9">#09</a></div>
     <div class="bubble">
       <p>That looks good</p>
     </div>
   </div>
 
-  <div class="msg claude">
-    <div class="who">Claude</div>
+  <div class="msg claude" id="m10">
+    <div class="who">Claude <a class="num" href="#m10" aria-label="Link to message 10">#10</a></div>
     <div class="bubble">
       <p>Great. Once Carol's repo is set up and you have access, send me the repo name or URL and I can help you review the code. I'll check it against the questions we listed, especially where the data and photos are stored and whether anything calls Claude while the app runs.</p>
       <p>Good luck with it, and I hope Carol's nail polish app ends up on Core3.</p>
@@ -247,5 +252,17 @@
 </main>
 
 <footer>Shared from a Claude conversation</footer>
+<script>
+(function () {
+  function go() {
+    var id = location.hash.slice(1);
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (el) el.scrollIntoView({ block: "start" });
+  }
+  window.addEventListener("hashchange", go);
+  window.addEventListener("load", go);
+})();
+</script>
 </body>
 </html>
