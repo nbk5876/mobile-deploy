@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving a Claude-built app to Core3: Carol's Nail Polish App</title>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --ink: #1f1e1d;
+    --muted: #6b6a66;
+    --user-bg: #2f6fed;
+    --user-ink: #ffffff;
+    --claude-bg: #ffffff;
+    --claude-ink: #1f1e1d;
+    --border: #e2e0d8;
+    --code-bg: #f0eee8;
+    --accent: #c15f3c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1918;
+      --ink: #ecebe6;
+      --muted: #9b9a94;
+      --user-bg: #3a6fd8;
+      --user-ink: #ffffff;
+      --claude-bg: #2a2928;
+      --claude-ink: #ecebe6;
+      --border: #3a3937;
+      --code-bg: #232221;
+      --accent: #e08a68;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 28px 16px 8px;
+  }
+  header h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--muted); font-size: .9rem; }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 12px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .msg { display: flex; flex-direction: column; max-width: 92%; }
+  .msg .who {
+    font-size: .72rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 6px 3px;
+  }
+  .bubble {
+    padding: 11px 14px;
+    border-radius: 18px;
+    overflow-wrap: anywhere;
+  }
+  .bubble > :first-child { margin-top: 0; }
+  .bubble > :last-child { margin-bottom: 0; }
+  .bubble p { margin: 0 0 .7em; }
+  .bubble ul, .bubble ol { margin: 0 0 .7em; padding-left: 1.25em; }
+  .bubble li { margin: .25em 0; }
+
+  .user { align-self: flex-end; align-items: flex-end; }
+  .user .who { text-align: right; }
+  .user .bubble {
+    background: var(--user-bg);
+    color: var(--user-ink);
+    border-bottom-right-radius: 5px;
+  }
+
+  .claude { align-self: flex-start; align-items: flex-start; }
+  .claude .bubble {
+    background: var(--claude-bg);
+    color: var(--claude-ink);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 5px;
+  }
+
+  blockquote {
+    margin: 0 0 .7em;
+    padding: 10px 12px;
+    background: var(--code-bg);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    font-size: .95rem;
+  }
+  blockquote p { margin: 0 0 .5em; }
+  blockquote p:last-child { margin-bottom: 0; }
+  .label { font-weight: 600; margin-bottom: .35em; }
+  footer {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 16px 36px;
+    color: var(--muted);
+    font-size: .8rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Moving a Claude-built app to Core3: Carol's Nail Polish App</h1>
+  <p>A conversation between Tony and Claude, December 1, 2026</p>
+</header>
+
+<main>
+
+  <div class="msg user">
+    <div class="who">Tony</div>
+    <div class="bubble">
+      <p>I have a friend named Carol, who is also using Claude on an iPhone to build mobile applications. Carol has built an application that she uses to help her manage nail polishes. The app lets her take pictures of her various nail polish bottles and then put them into the appropriate location in her nail polish storage file box which is a physical location.</p>
+      <p>I was telling Carol that I am experimenting with the same technique. And I told her about the applications that you have helped me build. And that you store the applications in a GitHub repository and then also move the applications to core three.</p>
+    </div>
+  </div>
+
+  <div class="msg claude">
+    <div class="who">Claude</div>
+    <div class="bubble">
+      <p>That's a nice use case: photograph a bottle, then log which slot in the box it belongs to. It's a good fit for a phone-first app.</p>
+      <p>The workflow you described to Carol is accurate:</p>
+      <ul>
+        <li><strong>Build:</strong> each app is plain HTML, CSS and JSON, made in a chat on your iPhone.</li>
+        <li><strong>Test:</strong> you try it first as a Claude artifact on your phone.</li>
+        <li><strong>Store:</strong> the source goes in a GitHub repo, one folder per app.</li>
+        <li><strong>Deploy:</strong> a GitHub Action uploads the folder to Core3.</li>
+      </ul>
+      <p>Carol can skip Core3 and GitHub if she only wants the app for herself. The artifact is enough for personal use. Hosting only matters if she wants a stable URL or wants to share it with others.</p>
+      <p>What would help most? I could write a short "how it works" note for Carol, or outline what she'd need to set up to publish her own apps the same way. Or did you have something else in mind?</p>
+    </div>
+  </div>
+
+  <div class="msg user">
+    <div class="who">Tony</div>
+    <div class="bubble">
+      <p>I believe that a appropriate next step for Carol would be to have her Claude begin to use GitHub. Once that is happening, I could then download the code from the GitHub repository onto my PC.</p>
+      <p>Carol wants to be able to run the nail polish app as a standalone Web app. But she doesn't know if her her application talks to Claude while it's running in order to execute some of his logic. I said the best way to find out is to just move her code to core three and see if it breaks. Then we'll have our answer. What do you think of that approach?</p>
+    </div>
+  </div>
+
+  <div class="msg claude">
+    <div class="who">Claude</div>
+    <div class="bubble">
+      <p>Your approach works, and it's a cheap test. Two refinements would make it faster and its result clearer.</p>
+      <p><strong>Check the code first (about a minute).</strong> Her Claude can search the app for anything that only works inside Claude: calls to the Claude API or a <code>window.claude</code>-style helper, <code>fetch</code> calls to anything that isn't her own files, and artifact storage. Anything it finds will break on Core3, and it will tell you exactly where.</p>
+      <p><strong>What's likely to break.</strong> Photo handling is the main suspect. If the app asks Claude to read the bottle (color, brand, shade name), that only works inside Claude. On Core3 it would need its own API key, and a key in a plain HTML page is visible to anyone who opens it. If the app only takes and stores photos, it should run fine.</p>
+      <p><strong>Where the data lives.</strong> If the app saves her polish list in artifact storage, it won't carry over to Core3. It would need <code>localStorage</code> or a JSON file instead. Her list would also not move over on its own.</p>
+      <p><strong>Camera access.</strong> Phone cameras need HTTPS. If Core3 serves over HTTPS this is fine, but test it on her phone, not just a desktop browser.</p>
+      <p>Your plan to have her use GitHub first makes sense. It gives you the code on your PC and a safe copy. Deploying to Core3 is then the final test, and a failed deploy costs nothing.</p>
+    </div>
+  </div>
+
+  <div class="msg user">
+    <div class="who">Tony</div>
+    <div class="bubble">
+      <p>She said her app uses Jason to store information about each nail polish</p>
+    </div>
+  </div>
+
+  <div class="msg claude">
+    <div class="who">Claude</div>
+    <div class="bubble">
+      <p>Good news, mostly. JSON is just a data format, so it runs anywhere. What matters is where the JSON is saved when she adds or edits a polish.</p>
+      <ul>
+        <li><strong>Fixed JSON file shipped with the app:</strong> this works on Core3 as is. It's read-only, though. The app can load the list but can't add to it.</li>
+        <li><strong>Saved inside the artifact (artifact storage):</strong> this is the likely case. It won't work on Core3 and would need to switch to the browser's <code>localStorage</code>.</li>
+        <li><strong>Saved only in memory:</strong> the list resets whenever she reloads the page. It would work on Core3 but wouldn't keep anything.</li>
+      </ul>
+      <p>Core3 is plain file hosting, so the app can't write back to a JSON file on the server. The usual fix is <code>localStorage</code>, which keeps the data on her phone in that browser. The catch is that the data lives on that one device and browser, so clearing Safari data would wipe it. A simple "Export / Import JSON" button covers that. It gives her a backup and a way to move the list to a new phone.</p>
+      <p><strong>Photos:</strong> if the pictures are stored inside the JSON as base64 text, the data gets large fast. <code>localStorage</code> caps out at roughly 5 MB, which is only a handful of photos. IndexedDB handles photos better, or the app can shrink them before saving.</p>
+      <p>Have her Claude check two things: where the app saves the JSON, and how it stores the photos. Those two answers will tell you most of what will or won't survive the move to Core3.</p>
+    </div>
+  </div>
+
+  <div class="msg user">
+    <div class="who">Tony</div>
+    <div class="bubble">
+      <p>OK, can you give me the text of these questions that Carol should ask her Claude? I can pass those along to her. Also, I want to take the first step of getting her code stored in GitHub so that I can take a look at it from here. Can you also give me the prompt or prompts that Carol should give her Claude code to create her own GitHub repository as a private, and then invite me to have Read only access to it.</p>
+    </div>
+  </div>
+
+  <div class="msg claude">
+    <div class="who">Claude</div>
+    <div class="bubble">
+      <p>One thing to know first: on a personal GitHub account, a private repo can't give someone read-only access. Anyone she invites as a collaborator gets write access. Read-only only exists for organization repos. You have three workable options:</p>
+      <ol>
+        <li><strong>Private repo, invite you as a collaborator.</strong> You'd have write access but just wouldn't push. This is the simplest option.</li>
+        <li><strong>Public repo.</strong> This gives everyone read-only access. It's fine only if the code contains no keys and no personal photos.</li>
+        <li><strong>A GitHub organization.</strong> This gives true read-only access but takes more setup.</li>
+      </ol>
+      <p>I'd go with option 1. Your GitHub username is nbk5876, and she'll need that.</p>
+
+      <p class="label">Prompt 1: Create the repo (for Carol's Claude)</p>
+      <blockquote>
+        <p>I want to store my nail polish app in GitHub. Create a new PRIVATE repository called nail-polish-app under my account, and put the app's current files in it (HTML, CSS, JSON and any other files the app needs). Don't include any API keys or secrets. Then tell me the repo URL. If you can't create it directly, walk me through doing it on my iPhone step by step.</p>
+      </blockquote>
+
+      <p class="label">Prompt 2: Invite Tony</p>
+      <blockquote>
+        <p>Invite the GitHub user nbk5876 as a collaborator on my nail-polish-app repository. If you can't send the invite yourself, tell me exactly where to tap in the GitHub app or website to do it (Settings, then Collaborators, then Add people).</p>
+      </blockquote>
+
+      <p>If her Claude says it can't reach GitHub, she needs to connect GitHub first, either through the GitHub connector in Claude's settings or by using Claude Code on the web. She can also create the repo in the GitHub app herself and have Claude supply the files.</p>
+
+      <p class="label">Questions about the app (for Carol's Claude)</p>
+      <blockquote>
+        <p>Please review my nail polish app's code and answer these questions plainly:</p>
+        <ol>
+          <li>Does the app call Claude, the Anthropic API, or any Claude-only feature while running? List every place it does.</li>
+          <li>Does it make any network requests at all (fetch, API calls, external scripts or fonts)? List each one.</li>
+          <li>Where does it save my polish data: artifact storage, localStorage, a JSON file, or only in memory?</li>
+          <li>How are the bottle photos stored? In the JSON as base64, in IndexedDB, or somewhere else? Roughly how large can that get?</li>
+          <li>Is there anything that would stop it from running as a plain static web page on regular hosting?</li>
+          <li>If so, what changes would make it work standalone, and can you make them?</li>
+        </ol>
+      </blockquote>
+    </div>
+  </div>
+
+  <div class="msg user">
+    <div class="who">Tony</div>
+    <div class="bubble">
+      <p>That looks good</p>
+    </div>
+  </div>
+
+  <div class="msg claude">
+    <div class="who">Claude</div>
+    <div class="bubble">
+      <p>Great. Once Carol's repo is set up and you have access, send me the repo name or URL and I can help you review the code. I'll check it against the questions we listed, especially where the data and photos are stored and whether anything calls Claude while the app runs.</p>
+      <p>Good luck with it, and I hope Carol's nail polish app ends up on Core3.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>Shared from a Claude conversation</footer>
+</body>
+</html>
