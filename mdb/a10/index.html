@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pain Log</title>
-<meta name="claude:search" content="A phone-first daily pain log for tracking recovery after a procedure. Each day you rate L4-L5 pain relief and thrumming as percent improved, add a note, and the app averages the two, numbers the days from the procedure date, and charts the trend. Entries stay on the device and can be copied out as a text summary or a JSON backup. Also called a pain diary or symptom tracker.">
+<meta name="claude:search" content="A phone-first daily pain log for tracking recovery day by day. Each day you rate L4-L5 pain relief and thrumming as percent improved, add a note, and the app averages the two, numbers the days from the first day of the log, and charts the trend. Entries stay on the device and can be copied out as a text summary or a JSON backup. Also called a pain diary or symptom tracker.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: one narrow column of cards, summary first, entry form second, history below. */
@@ -40,10 +40,6 @@ header h1{font-size:2rem;line-height:1}
   <h1>Pain Log</h1>
   <div id="procLine" class="muted"></div>
 </header>
-<div id="sampleBar" class="card" hidden>
-  <span class="muted">Showing the entries from your sheet, Nov 10 to 19.</span>
-  <button class="link" id="sampleFresh" type="button">Start a fresh log</button>
-</div>
 
 <style>
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -87,7 +83,7 @@ textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-rad
     <h2 id="fTitle">Today</h2>
     <input type="date" id="fDate" aria-label="Entry date" required>
   </div>
-  <p class="key muted">Rate how much better it is than before the procedure. 100% is fully improved, 0% is no improvement.</p>
+  <p class="key muted">Rate how much it has improved. 100% is fully improved, 0% is no improvement.</p>
   <div class="rate pain">
     <div class="top"><label for="fPain">L4‑L5 pain relief</label><output id="oPain" for="fPain"></output></div>
     <input type="range" id="fPain" min="0" max="100" step="5">
@@ -172,7 +168,7 @@ textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-rad
     <div class="actions"><button class="btn" id="doRestore" type="button" hidden>Restore from this text</button></div>
   </div>
   <div id="freshPanel" hidden>
-    <label class="lab" for="freshDate">Procedure date for the new log</label>
+    <label class="lab" for="freshDate">First day of the new log (Day 1)</label>
     <input type="date" id="freshDate">
     <p class="muted" style="font-size:.85rem">This erases every entry and the final notes in the current log.</p>
     <div class="actions">
@@ -189,31 +185,24 @@ var KEY='painlog.v1';
 var $=function(id){return document.getElementById(id)};
 var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-// Entries from the paper sheet, used as the starting log.
-var SHEET={v:1,sample:true,procedure:'2021-11-10',
- finalNotes:'(1) L4 L5 pain can be controlled through a mix of medication and floor exercises. But it’s not 100%.\n(2) Throbbing and vibrations are harder to control. Lidocaine patches are a big help, as are floor exercises.',
- entries:{
- '2021-11-10':{p:100,v:100,n:'Day of procedure. In clinic 100%, at home 100%.'},
- '2021-11-11':{p:100,v:100,n:'100% until after lunch. Began working on my PC at 3am for 3 hours, then a lunch café for 2 hours (hard wooden chair). For the rest of the day, pain and throbbing were 7 out of 10.'},
- '2021-11-12':{p:40,v:30,n:''},'2021-11-13':{p:30,v:30,n:''},'2021-11-14':{p:30,v:30,n:''},
- '2021-11-15':{p:50,v:50,n:''},'2021-11-16':{p:50,v:50,n:''},'2021-11-17':{p:80,v:40,n:''},
- '2021-11-18':{p:80,v:50,n:''},'2021-11-19':{p:70,v:60,n:''}}};
+function fresh(start){return {v:1,procedure:start,finalNotes:'',entries:{}}}
 
 function valid(s){return s&&typeof s==='object'&&/^\d{4}-\d\d-\d\d$/.test(s.procedure||'')&&s.entries&&typeof s.entries==='object'}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return s}catch(e){}return JSON.parse(JSON.stringify(SHEET))}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(valid(s)&&!s.sample)return s}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-var state=load();
+
 
 function utc(iso){var a=iso.split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])}
 function iso(ms){return new Date(ms).toISOString().slice(0,10)}
 function todayIso(){var d=new Date();return iso(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))}
-function dayNum(d){return Math.round((utc(d)-utc(state.procedure))/864e5)}
+function dayNum(d){return Math.round((utc(d)-utc(state.procedure))/864e5)+1}
 function nice(d,withYear){var t=new Date(utc(d));return DOW[t.getUTCDay()]+' '+(t.getUTCMonth()+1)+'/'+t.getUTCDate()+(withYear?'/'+t.getUTCFullYear():'')}
-function dayLabel(d){var n=dayNum(d);return n===0?'Procedure day':'Day '+n}
+function dayLabel(d){return 'Day '+dayNum(d)}
 function ave(e){return Math.round((e.p+e.v)/2)}
 function dates(){return Object.keys(state.entries).sort()}
 function clamp(x){x=Math.round(+x/5)*5;return isNaN(x)?50:Math.max(0,Math.min(100,x))}
 
+var state=load()||fresh(todayIso());
 var editing=null;
 function defaultDate(){
   var ds=dates(),t=todayIso(),last=ds[ds.length-1]||state.procedure;
@@ -235,7 +224,7 @@ function loadForm(d){
 function syncForm(){
   var d=$('fDate').value,p=+$('fPain').value,v=+$('fVibe').value;
   $('oPain').textContent=p+'%';$('oVibe').textContent=v+'%';$('oAve').textContent=Math.round((p+v)/2)+'%';
-  $('fTitle').textContent=d?(d===todayIso()&&dayNum(d)!==0?'Today, '+dayLabel(d):dayLabel(d)):'Entry';
+  $('fTitle').textContent=d?(d===todayIso()?'Today, '+dayLabel(d):dayLabel(d)):'Entry';
 }
 
 function chg(el,now,before){
@@ -263,7 +252,7 @@ function renderChart(){
   function x(d){return L+8+(R-L-16)*(dayNum(d)-n0)/span}
   var step=Math.ceil((span+1)/8);
   for(var n=n0;n<=n1;n+=step){var tx=el('text',{x:L+8+(R-L-16)*(n-n0)/span,y:B+16,'text-anchor':'middle'});tx.textContent=n}
-  var cap=el('text',{x:(L+R)/2,y:B+29,'text-anchor':'middle'});cap.textContent='Day after procedure';
+  var cap=el('text',{x:(L+R)/2,y:B+29,'text-anchor':'middle'});cap.textContent='Day of log';
   [['p','var(--pain)',''],['v','var(--vibe)','5 4']].forEach(function(s){
     var pts=ds.map(function(d){return x(d).toFixed(1)+','+y(state.entries[d][s[0]]).toFixed(1)}).join(' ');
     var a={points:pts,fill:'none',stroke:s[1],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'};
@@ -291,8 +280,7 @@ function renderList(){
 }
 
 function render(){
-  $('procLine').textContent='Procedure '+nice(state.procedure,true);
-  $('sampleBar').hidden=!state.sample;
+  $('procLine').textContent='Day 1 is '+nice(state.procedure,true);
   renderTiles();renderChart();renderList();
 }
 
@@ -302,6 +290,7 @@ $('fDate').addEventListener('change',function(){if($('fDate').value)loadForm($('
 $('entryForm').addEventListener('submit',function(ev){
   ev.preventDefault();
   var d=$('fDate').value;if(!d)return;
+  if(d<state.procedure)state.procedure=d;
   state.entries[d]={p:clamp($('fPain').value),v:clamp($('fVibe').value),n:$('fNote').value.trim()};
   save();render();loadForm(d);
   $('saved').textContent='Saved '+dayLabel(d)+', '+nice(d)+'.';
@@ -318,7 +307,7 @@ $('finalNotes').addEventListener('input',function(){state.finalNotes=$('finalNot
 
 // Data
 function summary(){
-  var out=['Pain Log','Procedure: '+nice(state.procedure,true),'Key: 100% = fully improved, 0% = no improvement',''];
+  var out=['Pain Log','Day 1: '+nice(state.procedure,true),'Key: 100% = fully improved, 0% = no improvement',''];
   dates().forEach(function(d){var e=state.entries[d];
     out.push(dayLabel(d)+' ('+nice(d)+'): Ave '+ave(e)+'%, L4-L5 '+e.p+'%, Vibe '+e.v+'%'+(e.n?'\n  '+e.n:''))});
   if(state.finalNotes)out.push('','Final notes:',state.finalNotes);
@@ -345,10 +334,9 @@ $('doRestore').addEventListener('click',function(){
 });
 function openFresh(){$('box').hidden=true;$('freshPanel').hidden=false;$('freshDate').value=todayIso();$('freshPanel').scrollIntoView({behavior:'smooth',block:'center'})}
 $('showFresh').addEventListener('click',openFresh);
-$('sampleFresh').addEventListener('click',openFresh);
 $('cancelFresh').addEventListener('click',function(){$('freshPanel').hidden=true});
 $('doFresh').addEventListener('click',function(){
-  state={v:1,procedure:$('freshDate').value||todayIso(),finalNotes:'',entries:{}};
+  state=fresh($('freshDate').value||todayIso());
   save();$('finalNotes').value='';$('freshPanel').hidden=true;render();loadForm(defaultDate());
   $('saved').textContent='New log started.';window.scrollTo({top:0,behavior:'smooth'});
 });
