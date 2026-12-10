@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pain Log</title>
+<meta name="claude:search" content="A phone-first daily pain log for tracking recovery after a procedure. Each day you rate L4-L5 pain relief and thrumming as percent improved, add a note, and the app averages the two, numbers the days from the procedure date, and charts the trend. Entries stay on the device and can be copied out as a text summary or a JSON backup. Also called a pain diary or symptom tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column of cards, summary first, entry form second, history below. */
+:root{--bg:#f1f4f6;--surface:#ffffff;--ink:#15212b;--muted:#5b6a77;--line:#d8dfe5;--pain:#0f766e;--vibe:#b45309;--accent:#1d4e89;--on-accent:#ffffff;--danger:#b42318;
+--display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f151b;--surface:#18212a;--ink:#e6edf3;--muted:#94a2af;--line:#2b3742;--pain:#4fd1c5;--vibe:#f0a35a;--accent:#74b0ee;--on-accent:#0b1822;--danger:#ff8a7a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f151b;--surface:#18212a;--ink:#e6edf3;--muted:#94a2af;--line:#2b3742;--pain:#4fd1c5;--vibe:#f0a35a;--accent:#74b0ee;--on-accent:#0b1822;--danger:#ff8a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h2{font-size:1.05rem}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:4px 2px 0}
+header h1{font-size:2rem;line-height:1}
+#procLine{font-size:.9rem;text-align:right}
+#sampleBar{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:.88rem;border-style:dashed;padding:10px 14px}
+#sampleBar[hidden]{display:none}
+.link{background:none;border:0;padding:6px 0;color:var(--accent);font-weight:600;text-decoration:underline;white-space:nowrap}
+</style>
+<header>
+  <h1>Pain Log</h1>
+  <div id="procLine" class="muted"></div>
+</header>
+<div id="sampleBar" class="card" hidden>
+  <span class="muted">Showing the entries from your sheet, Nov 10 to 19.</span>
+  <button class="link" id="sampleFresh" type="button">Start a fresh log</button>
+</div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.tile .lbl{font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tile .num{font-family:var(--display);font-size:1.9rem;line-height:1.1}
+.tile .num small{font-size:1rem}
+.tile .chg{font-size:.78rem;color:var(--muted)}
+.tile.pain{border-top:4px solid var(--pain)}.tile.vibe{border-top:4px solid var(--vibe)}.tile.ave{border-top:4px solid var(--ink)}
+</style>
+<section class="tiles" aria-label="Latest entry">
+  <div class="tile ave"><div class="lbl">Average</div><div class="num" id="tAve"></div><div class="chg" id="tAveC"></div></div>
+  <div class="tile pain"><div class="lbl">L4‑L5 pain</div><div class="num" id="tPain"></div><div class="chg" id="tPainC"></div></div>
+  <div class="tile vibe"><div class="lbl">Thrumming</div><div class="num" id="tVibe"></div><div class="chg" id="tVibeC"></div></div>
+</section>
+
+<style>
+.formhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+#fDate{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px}
+.key{font-size:.82rem;margin:0 0 14px}
+.rate{margin-bottom:16px}
+.rate .top{display:flex;justify-content:space-between;align-items:baseline}
+.rate label{font-weight:600}
+.rate output{font-family:var(--display);font-size:1.6rem}
+.rate.pain output{color:var(--pain)}.rate.vibe output{color:var(--vibe)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+.rate.pain input{accent-color:var(--pain)}.rate.vibe input{accent-color:var(--vibe)}
+.ends{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:-6px}
+.aveRow{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px}
+.aveRow b{font-family:var(--display);font-size:1.4rem}
+textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;resize:vertical;min-height:72px}
+.lab{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+.actions{display:flex;gap:10px;margin-top:12px;align-items:center}
+.btn{border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font-weight:600;padding:12px 18px;min-height:46px;flex:1}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);flex:0 0 auto}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);flex:0 0 auto}
+#saved{font-size:.85rem;color:var(--pain);min-height:1.2em;margin-top:8px}
+</style>
+<form class="card" id="entryForm">
+  <div class="formhead">
+    <h2 id="fTitle">Today</h2>
+    <input type="date" id="fDate" aria-label="Entry date" required>
+  </div>
+  <p class="key muted">Rate how much better it is than before the procedure. 100% is fully improved, 0% is no improvement.</p>
+  <div class="rate pain">
+    <div class="top"><label for="fPain">L4‑L5 pain relief</label><output id="oPain" for="fPain"></output></div>
+    <input type="range" id="fPain" min="0" max="100" step="5">
+    <div class="ends"><span>0%</span><span>100%</span></div>
+  </div>
+  <div class="rate vibe">
+    <div class="top"><label for="fVibe">Thrumming (vibe)</label><output id="oVibe" for="fVibe"></output></div>
+    <input type="range" id="fVibe" min="0" max="100" step="5">
+    <div class="ends"><span>0%</span><span>100%</span></div>
+  </div>
+  <div class="aveRow"><span class="muted">Average for the day</span><b id="oAve"></b></div>
+  <label class="lab" for="fNote">Note</label>
+  <textarea id="fNote" rows="3" placeholder="What you did, what helped, what set it off"></textarea>
+  <div class="actions">
+    <button class="btn" id="fSave" type="submit">Save entry</button>
+    <button class="btn danger" id="fDelete" type="button" hidden>Delete</button>
+  </div>
+  <div id="saved" role="status"></div>
+</form>
+
+<style>
+.legend{display:flex;gap:16px;font-size:.82rem;margin:6px 0 4px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--pain);vertical-align:middle;margin-right:6px}
+.legend i.v{border-top:3px dashed var(--vibe)}
+#chart{width:100%;height:auto;display:block}
+#chart text{fill:var(--muted);font:11px var(--body)}
+#chart .grid{stroke:var(--line);stroke-width:1}
+</style>
+<section class="card">
+  <h2>Trend</h2>
+  <div class="legend"><span><i></i>L4‑L5 pain relief</span><span><i class="v"></i>Thrumming</span></div>
+  <svg id="chart" viewBox="0 0 340 190" role="img" aria-label="Percent improved by day"></svg>
+</section>
+
+<style>
+#list{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 12px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0}
+.row:first-child{border-top:0}
+.row .day{font-weight:600}
+.row .date{font-size:.8rem;color:var(--muted);font-weight:400;margin-left:6px}
+.row .n{min-width:3.2em;text-align:right}
+.row .n.a{font-weight:600}.row .n.p{color:var(--pain)}.row .n.v{color:var(--vibe)}
+.row .note{grid-column:1/-1;font-size:.85rem;color:var(--muted)}
+.cols{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.cols span{min-width:3.2em;text-align:right}.cols span:first-child{text-align:left}
+#empty{margin:10px 0 0}
+</style>
+<section class="card">
+  <h2>Daily log</h2>
+  <div class="cols"><span>Tap a day to edit</span><span>Ave</span><span>L4‑L5</span><span>Vibe</span></div>
+  <div id="list"></div>
+  <p id="empty" class="muted" hidden>No entries yet. Save your first one above.</p>
+</section>
+
+<section class="card">
+  <label class="lab" for="finalNotes" style="font-family:var(--display);font-size:1.05rem">Final notes</label>
+  <textarea id="finalNotes" rows="4" placeholder="What controls it, what doesn't, questions for the doctor"></textarea>
+</section>
+
+<style>
+.data .actions{flex-wrap:wrap}
+.data .btn{flex:1 1 140px}
+#box,#freshPanel{margin-top:12px}
+#box[hidden],#freshPanel[hidden]{display:none}
+#boxText{min-height:140px;font-size:.82rem}
+#boxMsg{font-size:.85rem;margin:6px 0 0}
+#freshPanel{border-top:1px solid var(--line);padding-top:12px}
+#freshDate{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+</style>
+<section class="card data">
+  <h2>Your data</h2>
+  <p class="muted" style="font-size:.85rem;margin:6px 0 0">Entries are kept on this device only.</p>
+  <div class="actions">
+    <button class="btn ghost" id="copySummary" type="button">Copy summary</button>
+    <button class="btn ghost" id="copyBackup" type="button">Copy backup</button>
+    <button class="btn ghost" id="showRestore" type="button">Restore backup</button>
+    <button class="btn ghost" id="showFresh" type="button">New log</button>
+  </div>
+  <div id="box" hidden>
+    <textarea id="boxText" aria-label="Summary or backup text"></textarea>
+    <p id="boxMsg" class="muted" role="status"></p>
+    <div class="actions"><button class="btn" id="doRestore" type="button" hidden>Restore from this text</button></div>
+  </div>
+  <div id="freshPanel" hidden>
+    <label class="lab" for="freshDate">Procedure date for the new log</label>
+    <input type="date" id="freshDate">
+    <p class="muted" style="font-size:.85rem">This erases every entry and the final notes in the current log.</p>
+    <div class="actions">
+      <button class="btn danger" id="doFresh" type="button" style="flex:1">Erase and start new log</button>
+      <button class="btn ghost" id="cancelFresh" type="button">Cancel</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<script>
+(function(){
+var KEY='painlog.v1';
+var $=function(id){return document.getElementById(id)};
+var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Entries from the paper sheet, used as the starting log.
+var SHEET={v:1,sample:true,procedure:'2021-11-10',
+ finalNotes:'(1) L4 L5 pain can be controlled through a mix of medication and floor exercises. But it’s not 100%.\n(2) Throbbing and vibrations are harder to control. Lidocaine patches are a big help, as are floor exercises.',
+ entries:{
+ '2021-11-10':{p:100,v:100,n:'Day of procedure. In clinic 100%, at home 100%.'},
+ '2021-11-11':{p:100,v:100,n:'100% until after lunch. Began working on my PC at 3am for 3 hours, then a lunch café for 2 hours (hard wooden chair). For the rest of the day, pain and throbbing were 7 out of 10.'},
+ '2021-11-12':{p:40,v:30,n:''},'2021-11-13':{p:30,v:30,n:''},'2021-11-14':{p:30,v:30,n:''},
+ '2021-11-15':{p:50,v:50,n:''},'2021-11-16':{p:50,v:50,n:''},'2021-11-17':{p:80,v:40,n:''},
+ '2021-11-18':{p:80,v:50,n:''},'2021-11-19':{p:70,v:60,n:''}}};
+
+function valid(s){return s&&typeof s==='object'&&/^\d{4}-\d\d-\d\d$/.test(s.procedure||'')&&s.entries&&typeof s.entries==='object'}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return s}catch(e){}return JSON.parse(JSON.stringify(SHEET))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+var state=load();
+
+function utc(iso){var a=iso.split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])}
+function iso(ms){return new Date(ms).toISOString().slice(0,10)}
+function todayIso(){var d=new Date();return iso(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))}
+function dayNum(d){return Math.round((utc(d)-utc(state.procedure))/864e5)}
+function nice(d,withYear){var t=new Date(utc(d));return DOW[t.getUTCDay()]+' '+(t.getUTCMonth()+1)+'/'+t.getUTCDate()+(withYear?'/'+t.getUTCFullYear():'')}
+function dayLabel(d){var n=dayNum(d);return n===0?'Procedure day':'Day '+n}
+function ave(e){return Math.round((e.p+e.v)/2)}
+function dates(){return Object.keys(state.entries).sort()}
+function clamp(x){x=Math.round(+x/5)*5;return isNaN(x)?50:Math.max(0,Math.min(100,x))}
+
+var editing=null;
+function defaultDate(){
+  var ds=dates(),t=todayIso(),last=ds[ds.length-1]||state.procedure;
+  if((utc(t)-utc(last))/864e5>60)return ds.length?iso(utc(last)+864e5):state.procedure;
+  return t;
+}
+function loadForm(d){
+  var e=state.entries[d],ds=dates(),prev=null;
+  for(var i=0;i<ds.length;i++)if(ds[i]<d)prev=state.entries[ds[i]];
+  editing=e?d:null;
+  $('fDate').value=d;
+  $('fPain').value=e?e.p:(prev?prev.p:50);
+  $('fVibe').value=e?e.v:(prev?prev.v:50);
+  $('fNote').value=e?e.n||'':'';
+  $('fDelete').hidden=!e;$('fDelete').textContent='Delete';armed=false;
+  $('fSave').textContent=e?'Update entry':'Save entry';
+  syncForm();
+}
+function syncForm(){
+  var d=$('fDate').value,p=+$('fPain').value,v=+$('fVibe').value;
+  $('oPain').textContent=p+'%';$('oVibe').textContent=v+'%';$('oAve').textContent=Math.round((p+v)/2)+'%';
+  $('fTitle').textContent=d?(d===todayIso()&&dayNum(d)!==0?'Today, '+dayLabel(d):dayLabel(d)):'Entry';
+}
+
+function chg(el,now,before){
+  if(before==null){el.textContent='First entry';return}
+  var d=now-before;el.textContent=d===0?'Same as day before':(d>0?'Up ':'Down ')+Math.abs(d)+' from last entry';
+}
+function renderTiles(){
+  var ds=dates(),e=state.entries[ds[ds.length-1]],b=state.entries[ds[ds.length-2]];
+  var set=function(id,val){$(id).innerHTML='';if(val==null){$(id).textContent='–';return}$(id).append(String(val));var s=document.createElement('small');s.textContent='%';$(id).append(s)};
+  if(!e){set('tAve');set('tPain');set('tVibe');$('tAveC').textContent='No entries yet';$('tPainC').textContent='';$('tVibeC').textContent='';return}
+  set('tAve',ave(e));set('tPain',e.p);set('tVibe',e.v);
+  $('tAveC').textContent=dayLabel(ds[ds.length-1])+', '+nice(ds[ds.length-1]);
+  chg($('tPainC'),e.p,b?b.p:null);chg($('tVibeC'),e.v,b?b.v:null);
+}
+
+function renderChart(){
+  var svg=$('chart'),ds=dates(),NS='http://www.w3.org/2000/svg';
+  svg.innerHTML='';
+  var L=34,R=328,T=12,B=160;
+  function el(n,a){var x=document.createElementNS(NS,n);for(var k in a)x.setAttribute(k,a[k]);svg.appendChild(x);return x}
+  function y(v){return B-(B-T)*v/100}
+  [0,25,50,75,100].forEach(function(g){el('line',{x1:L,x2:R,y1:y(g),y2:y(g),class:'grid'});var t=el('text',{x:L-6,y:y(g)+4,'text-anchor':'end'});t.textContent=g+'%'});
+  if(!ds.length){var m=el('text',{x:(L+R)/2,y:(T+B)/2,'text-anchor':'middle'});m.textContent='Your trend appears after the first entry';return}
+  var n0=dayNum(ds[0]),n1=dayNum(ds[ds.length-1]),span=Math.max(1,n1-n0);
+  function x(d){return L+8+(R-L-16)*(dayNum(d)-n0)/span}
+  var step=Math.ceil((span+1)/8);
+  for(var n=n0;n<=n1;n+=step){var tx=el('text',{x:L+8+(R-L-16)*(n-n0)/span,y:B+16,'text-anchor':'middle'});tx.textContent=n}
+  var cap=el('text',{x:(L+R)/2,y:B+29,'text-anchor':'middle'});cap.textContent='Day after procedure';
+  [['p','var(--pain)',''],['v','var(--vibe)','5 4']].forEach(function(s){
+    var pts=ds.map(function(d){return x(d).toFixed(1)+','+y(state.entries[d][s[0]]).toFixed(1)}).join(' ');
+    var a={points:pts,fill:'none',stroke:s[1],'stroke-width':2.5,'stroke-linejoin':'round','stroke-linecap':'round'};
+    if(s[2])a['stroke-dasharray']=s[2];
+    el('polyline',a);
+    var last=ds[ds.length-1];
+    el('circle',{cx:x(last),cy:y(state.entries[last][s[0]]),r:s[0]==='p'?5:3.5,fill:s[1],stroke:'var(--surface)','stroke-width':1.5});
+  });
+}
+
+function renderList(){
+  var list=$('list'),ds=dates().reverse();
+  list.innerHTML='';$('empty').hidden=ds.length>0;
+  ds.forEach(function(d){
+    var e=state.entries[d],b=document.createElement('button');
+    b.type='button';b.className='row';
+    b.setAttribute('aria-label','Edit '+dayLabel(d)+', '+nice(d));
+    function cell(cls,txt){var s=document.createElement('span');s.className=cls;s.textContent=txt;b.appendChild(s);return s}
+    var day=cell('day',dayLabel(d));var dt=document.createElement('span');dt.className='date';dt.textContent=nice(d);day.appendChild(dt);
+    cell('n a',ave(e)+'%');cell('n p',e.p+'%');cell('n v',e.v+'%');
+    if(e.n)cell('note',e.n);
+    b.addEventListener('click',function(){loadForm(d);$('saved').textContent='';$('entryForm').scrollIntoView({behavior:'smooth',block:'start'})});
+    list.appendChild(b);
+  });
+}
+
+function render(){
+  $('procLine').textContent='Procedure '+nice(state.procedure,true);
+  $('sampleBar').hidden=!state.sample;
+  renderTiles();renderChart();renderList();
+}
+
+// Entry form
+['fPain','fVibe'].forEach(function(id){$(id).addEventListener('input',syncForm)});
+$('fDate').addEventListener('change',function(){if($('fDate').value)loadForm($('fDate').value);$('saved').textContent=''});
+$('entryForm').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var d=$('fDate').value;if(!d)return;
+  state.entries[d]={p:clamp($('fPain').value),v:clamp($('fVibe').value),n:$('fNote').value.trim()};
+  save();render();loadForm(d);
+  $('saved').textContent='Saved '+dayLabel(d)+', '+nice(d)+'.';
+});
+var armed=false;
+$('fDelete').addEventListener('click',function(){
+  if(!armed){armed=true;$('fDelete').textContent='Tap again to delete';return}
+  delete state.entries[editing];save();render();loadForm(defaultDate());$('saved').textContent='Entry deleted.';
+});
+
+// Final notes
+$('finalNotes').value=state.finalNotes||'';
+$('finalNotes').addEventListener('input',function(){state.finalNotes=$('finalNotes').value;save()});
+
+// Data
+function summary(){
+  var out=['Pain Log','Procedure: '+nice(state.procedure,true),'Key: 100% = fully improved, 0% = no improvement',''];
+  dates().forEach(function(d){var e=state.entries[d];
+    out.push(dayLabel(d)+' ('+nice(d)+'): Ave '+ave(e)+'%, L4-L5 '+e.p+'%, Vibe '+e.v+'%'+(e.n?'\n  '+e.n:''))});
+  if(state.finalNotes)out.push('','Final notes:',state.finalNotes);
+  return out.join('\n');
+}
+function showBox(text,msg,restore){
+  $('freshPanel').hidden=true;$('box').hidden=false;$('boxText').value=text;$('boxMsg').textContent=msg;$('doRestore').hidden=!restore;
+}
+function copyOut(text,what){
+  showBox(text,'',false);
+  var fail=function(){$('boxMsg').textContent='Select the text above and copy it.';$('boxText').focus();$('boxText').select()};
+  try{navigator.clipboard.writeText(text).then(function(){$('boxMsg').textContent=what+' copied. Paste it into a message, email or note.'},fail)}catch(e){fail()}
+}
+$('copySummary').addEventListener('click',function(){copyOut(summary(),'Summary')});
+$('copyBackup').addEventListener('click',function(){copyOut(JSON.stringify(state,null,1),'Backup')});
+$('showRestore').addEventListener('click',function(){showBox('','Paste a backup into the box, then tap Restore.',true);$('boxText').focus()});
+$('doRestore').addEventListener('click',function(){
+  var s;try{s=JSON.parse($('boxText').value)}catch(e){s=null}
+  if(!valid(s)){$('boxMsg').textContent='That text is not a Pain Log backup. Paste the full text from Copy backup and try again.';return}
+  var clean={v:1,procedure:s.procedure,finalNotes:String(s.finalNotes||''),entries:{}};
+  Object.keys(s.entries).forEach(function(d){var e=s.entries[d];if(/^\d{4}-\d\d-\d\d$/.test(d)&&e)clean.entries[d]={p:clamp(e.p),v:clamp(e.v),n:String(e.n||'')}});
+  state=clean;save();$('finalNotes').value=state.finalNotes;render();loadForm(defaultDate());
+  $('boxMsg').textContent='Backup restored.';$('doRestore').hidden=true;
+});
+function openFresh(){$('box').hidden=true;$('freshPanel').hidden=false;$('freshDate').value=todayIso();$('freshPanel').scrollIntoView({behavior:'smooth',block:'center'})}
+$('showFresh').addEventListener('click',openFresh);
+$('sampleFresh').addEventListener('click',openFresh);
+$('cancelFresh').addEventListener('click',function(){$('freshPanel').hidden=true});
+$('doFresh').addEventListener('click',function(){
+  state={v:1,procedure:$('freshDate').value||todayIso(),finalNotes:'',entries:{}};
+  save();$('finalNotes').value='';$('freshPanel').hidden=true;render();loadForm(defaultDate());
+  $('saved').textContent='New log started.';window.scrollTo({top:0,behavior:'smooth'});
+});
+
+render();loadForm(defaultDate());
+})();
+</script>
+</body>
+</html>
